@@ -32,3 +32,4 @@ export PATH="$HOME/.yarn/bin:$HOME/.config/yarn/global/node_modules/.bin:$PATH"
 
 # postgres
 export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
+source ~/powerlevel10k/powerlevel10k.zsh-theme

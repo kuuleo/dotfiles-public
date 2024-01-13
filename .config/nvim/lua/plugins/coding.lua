@@ -94,4 +94,10 @@ return {
 			table.insert(opts.sources, { name = "emoji" })
 		end,
 	},
+
+	{
+		"zbirenbaum/copilot.lua",
+		cmd = "Copilot",
+		event = "InsertEnter",
+	},
 }

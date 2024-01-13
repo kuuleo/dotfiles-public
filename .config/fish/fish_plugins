@@ -1,6 +1,4 @@
 jorgebucaran/fisher
-jethrokuan/z
-simnalamburt/shellder
-ilancosman/tide@v5
-edc/bass
-fabioantunes/fish-nvm
+patrickf1/fzf.fish
+rstacruz/fish-npm-global
+jorgebucaran/nvm.fish

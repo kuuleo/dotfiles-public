@@ -11,6 +11,7 @@ return {
 				"css",
 				"eex",
 				"elixir",
+				"fish",
 				"gitignore",
 				"go",
 				"graphql",
