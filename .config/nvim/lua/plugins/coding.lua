@@ -41,7 +41,7 @@ return {
 
 	-- Go forward/backward with square brackets
 	{
-		"echasnovski/mini.bracketed",
+		"nvim-mini/mini.bracketed",
 		event = "BufReadPost",
 		config = function()
 			local bracketed = require("mini.bracketed")
@@ -92,6 +92,8 @@ return {
 		dependencies = { "hrsh7th/cmp-emoji" },
 		opts = function(_, opts)
 			table.insert(opts.sources, { name = "emoji" })
+			local cmp = require("cmp")
+			opts.mapping["<C-j>"] = cmp.mapping.confirm({ select = true })
 		end,
 	},
 

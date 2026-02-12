@@ -1,10 +1,13 @@
 if type -q eza
-  alias ll "eza -l -g --icons"
-  alias lla "ll -a"
+    alias ll "eza -l -g --icons"
+    alias lla "ll -a"
 end
 
-# Inkdrop
-set -gx INKDROP_HOME ~/.inkdrop
+# Nvm
+set -gx NVM_DIR (brew --prefix nvm)
+
+# Drifter
+set -gx DRIFTER_HOME ~/.drifter
 
 # Fzf
 set -g FZF_PREVIEW_FILE_CMD "bat --style=numbers --color=always --line-range :500"

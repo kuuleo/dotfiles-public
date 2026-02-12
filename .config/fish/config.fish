@@ -31,29 +31,52 @@ set -g GOPATH $HOME/go
 set -gx PATH $GOPATH/bin $PATH
 
 # NVM
-function __check_rvm --on-variable PWD --description 'Do nvm stuff'
-  status --is-command-substitution; and return
+set -gx LANGUAGES_NODE_VERSION '21.6.1'
 
-  if test -f .nvmrc; and test -r .nvmrc;
-    nvm use
-  else
-  end
+function __check_rvm --on-variable PWD --description 'Do nvm stuff'
+    status --is-command-substitution; and return
+
+    if test -f .nvmrc; and test -r .nvmrc
+        nvm use
+    else
+    end
 end
 
 switch (uname)
-  case Darwin
-    source (dirname (status --current-filename))/config-osx.fish
-  case Linux
-    source (dirname (status --current-filename))/config-linux.fish
-  case '*'
-    source (dirname (status --current-filename))/config-windows.fish
+    case Darwin
+        source (dirname (status --current-filename))/config-osx.fish
+    case Linux
+        source (dirname (status --current-filename))/config-linux.fish
+    case '*'
+        source (dirname (status --current-filename))/config-windows.fish
 end
 
 set LOCAL_CONFIG (dirname (status --current-filename))/config-local.fish
 if test -f $LOCAL_CONFIG
-  source $LOCAL_CONFIG
+    source $LOCAL_CONFIG
 end
 
 eval (/opt/homebrew/bin/brew shellenv)
 
 starship init fish | source
+
+source /opt/homebrew/opt/asdf/share/fish/vendor_completions.d/asdf.fish
+
+fish_add_path ~/.config/bin
+fish_add_path /opt/homebrew/opt/postgresql@16/bin
+fish_add_path $HOME/.local/share/nvm/v$LANGUAGES_NODE_VERSION/bin
+
+# ASDF configuration code
+# ... REF https://asdf-vm.com/guide/getting-started.html
+if test -z $ASDF_DATA_DIR
+    set _asdf_shims "$HOME/.asdf/shims"
+else
+    set _asdf_shims "$ASDF_DATA_DIR/shims"
+end
+
+# Do not use fish_add_path (added in Fish 3.2) because it
+# potentially changes the order of items in PATH
+if not contains $_asdf_shims $PATH
+    set -gx --prepend PATH $_asdf_shims
+end
+set --erase _asdf_shims
