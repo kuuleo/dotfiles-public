@@ -74,6 +74,8 @@ Pods/
 # today but is exactly the file that gains a token when tooling changes.
 .config/github-copilot/
 .config/gh/hosts.yml
+.config/stripe/          # live_mode_api_key
+.config/configstore/     # npm tool state, sometimes tokens
 
 # Installed plugins and tool state, not configuration
 .config/tmux/plugins/
