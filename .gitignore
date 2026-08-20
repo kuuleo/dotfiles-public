@@ -68,3 +68,15 @@ Pods/
 
 # Karabiner
 .config/karabiner/automatic_backups
+
+# Credentials — this repo is a PUBLIC fork, so anything here would be published.
+# apps.json holds a live GitHub oauth_token; hosts.yml holds only a username
+# today but is exactly the file that gains a token when tooling changes.
+.config/github-copilot/
+.config/gh/hosts.yml
+
+# Installed plugins and tool state, not configuration
+.config/tmux/plugins/
+.config/tmux/.claude/
+.config/cagent/
+nvim-backup/
