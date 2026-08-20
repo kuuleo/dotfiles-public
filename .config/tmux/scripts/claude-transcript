@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Render a Claude Code transcript as plain scrollable text.
+
+Claude Code paints an absolutely-addressed viewport (ESC[H + ESC[K), so its
+output never scrolls off the top of the pane and tmux records no scrollback.
+This dumps the session's jsonl into a normal pane instead, where tmux owns the
+lines and copy-mode navigation works.
+
+    claude-transcript [dir] [-n N] [--tools] [--list]
+
+    dir       project directory (default: cwd)
+    -n N      Nth most recent session, 1 = newest (default: 1)
+    --tools   include tool calls and result excerpts
+    --list    list sessions for the directory and exit
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+PROJECTS = Path.home() / ".claude" / "projects"
+
+
+def slug(path):
+    return re.sub(r"[^A-Za-z0-9]", "-", str(Path(path).resolve()))
+
+
+def sessions(directory):
+    d = PROJECTS / slug(directory)
+    if not d.is_dir():
+        sys.exit(f"no transcripts for {directory}\n  looked in {d}")
+    files = sorted(d.glob("*.jsonl"), key=lambda f: f.stat().st_mtime, reverse=True)
+    if not files:
+        sys.exit(f"no .jsonl transcripts in {d}")
+    return files
+
+
+def blocks(entry):
+    """Yield (kind, text) for one transcript entry."""
+    content = entry.get("message", {}).get("content")
+    if isinstance(content, str):
+        yield "text", content
+        return
+    if not isinstance(content, list):
+        return
+    for b in content:
+        if not isinstance(b, dict):
+            continue
+        kind = b.get("type")
+        if kind == "text":
+            yield "text", b.get("text", "")
+        elif kind == "thinking":
+            yield "thinking", b.get("thinking", "")
+        elif kind == "tool_use":
+            arg = b.get("input", {})
+            hint = ""
+            for key in ("command", "file_path", "pattern", "prompt", "description"):
+                if isinstance(arg, dict) and key in arg:
+                    hint = str(arg[key]).replace("\n", " ")[:120]
+                    break
+            yield "tool_use", f"{b.get('name', '?')}  {hint}".rstrip()
+        elif kind == "tool_result":
+            body = b.get("content")
+            if isinstance(body, list):
+                body = " ".join(
+                    x.get("text", "") for x in body if isinstance(x, dict)
+                )
+            yield "tool_result", str(body or "")
+
+
+def render(path, show_tools):
+    out = []
+    for line in path.open(errors="replace"):
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        role = entry.get("type")
+        if role not in ("user", "assistant"):
+            continue
+        stamp = (entry.get("timestamp") or "")[:19].replace("T", " ")
+        for kind, text in blocks(entry):
+            text = text.strip()
+            if not text or text.startswith("<system-reminder>"):
+                continue
+            if kind == "text":
+                who = "YOU" if role == "user" else "CLAUDE"
+                out.append(f"\n{'─' * 72}\n{who}  {stamp}\n")
+                out.append(text)
+            elif kind == "thinking" and show_tools:
+                out.append(f"  · thinking ({len(text)} chars)")
+            elif kind == "tool_use" and show_tools:
+                out.append(f"  → {text}")
+            elif kind == "tool_result" and show_tools:
+                head = text.replace("\n", " ")[:120]
+                out.append(f"  ← {head}")
+    return "\n".join(out)
+
+
+def main():
+    p = argparse.ArgumentParser(add_help=True)
+    p.add_argument("directory", nargs="?", default=os.getcwd())
+    p.add_argument("-n", type=int, default=1, metavar="N")
+    p.add_argument("--tools", action="store_true")
+    p.add_argument("--list", action="store_true")
+    args = p.parse_args()
+
+    files = sessions(args.directory)
+    if args.list:
+        for i, f in enumerate(files, 1):
+            size = f.stat().st_size / 1_048_576
+            print(f"{i:3}  {f.stem}  {size:6.1f} MB")
+        return
+    if args.n > len(files):
+        sys.exit(f"only {len(files)} session(s) for {args.directory}")
+    chosen = files[args.n - 1]
+    print(f"{chosen}\n{'=' * 72}")
+    print(render(chosen, args.tools))
+
+
+if __name__ == "__main__":
+    main()
